@@ -205,11 +205,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          bottomNavigationBar: ResponsiveContent(
-            child: FloatingBottomNavBar(
-              items: _navItems,
-              selectedIndex: selectedIndex,
-              onItemSelected: appState.setSelectedTabIndex,
+          bottomNavigationBar: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: FloatingBottomNavBar(
+                items: _navItems,
+                selectedIndex: selectedIndex,
+                onItemSelected: appState.setSelectedTabIndex,
+              ),
             ),
           ),
         );
