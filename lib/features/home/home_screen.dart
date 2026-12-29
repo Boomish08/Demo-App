@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/alert_popup_dialog.dart';
 import '../../core/widgets/app_page_route.dart';
 import '../../core/widgets/floating_bottom_nav_bar.dart';
 import '../../core/widgets/notifyloop_logo.dart';
@@ -15,10 +16,40 @@ import 'widgets/dashboard_sections.dart';
 
 /// Primary shell for Notifyloop, a booking, payment, and reminder manager
 /// for event professionals.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.appState});
 
   final AppState appState;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _initialPopupShown = false;
+
+  AppState get appState => widget.appState;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowStartupAlerts();
+    });
+  }
+
+  void _maybeShowStartupAlerts() {
+    if (!mounted || _initialPopupShown) return;
+    _initialPopupShown = true;
+    final alerts = appState.activeAlerts;
+    if (alerts.isNotEmpty) {
+      AlertPopupDialog.show(
+        context,
+        appState: appState,
+        alerts: alerts,
+      );
+    }
+  }
 
   static const List<FloatingNavItem> _navItems = [
     FloatingNavItem(
@@ -95,8 +126,57 @@ class HomeScreen extends StatelessWidget {
                 slivers: [
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                      child: _BrandHeader(sectionTitle: currentTab.title),
+                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 6),
+                      child: _BrandHeader(
+                        alertCount: appState.activeAlerts.length,
+                        onAlertsTap: () {
+                          final alerts = appState.activeAlerts.isNotEmpty
+                              ? appState.activeAlerts
+                              : appState.allAlerts;
+                          if (alerts.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('No active event or payment alerts.'),
+                              ),
+                            );
+                            return;
+                          }
+                          AlertPopupDialog.show(
+                            context,
+                            appState: appState,
+                            alerts: alerts,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.navy,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              currentTab.title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: AppColors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -194,9 +274,13 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _BrandHeader extends StatelessWidget {
-  const _BrandHeader({required this.sectionTitle});
+  const _BrandHeader({
+    required this.alertCount,
+    required this.onAlertsTap,
+  });
 
-  final String sectionTitle;
+  final int alertCount;
+  final VoidCallback onAlertsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -227,17 +311,38 @@ class _BrandHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.navy,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            sectionTitle,
-            style: textTheme.labelMedium?.copyWith(
+        InkWell(
+          onTap: onAlertsTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
               color: AppColors.white,
-              fontWeight: FontWeight.w600,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppColors.navy,
+                  size: 20,
+                ),
+                if (alertCount > 0)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: AppColors.pink,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

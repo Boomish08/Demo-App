@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/alert_popup_dialog.dart';
 import '../../core/widgets/notifyloop_logo.dart';
 import '../../services/reminder_service.dart';
 import '../../state/app_state.dart';
@@ -31,11 +32,8 @@ class SettingsScreen extends StatelessWidget {
     'Dec',
   ];
 
-  String _formatDateTime(DateTime dt) {
-    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final minuteStr = dt.minute.toString().padLeft(2, '0');
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    return '${_months[dt.month - 1]} ${dt.day} · $hour12:$minuteStr $period';
+  String _formatDate(DateTime dt) {
+    return '${_months[dt.month - 1]} ${dt.day}, ${dt.year}';
   }
 
   String _advanceDayLabel(int days) {
@@ -121,11 +119,35 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  void _previewPopupAlert(BuildContext context) {
+    final existing = appState.allAlerts;
+    final alerts = existing.isNotEmpty
+        ? existing
+        : [
+            AppAlert(
+              id: 'preview_sample',
+              bookingId: 'preview',
+              title: 'Pop-up Alert Preview',
+              message:
+                  'Upcoming events and payment deadlines will pop up like this inside Notifyloop.',
+              targetDate: DateTime.now(),
+              type: AlertType.event,
+            ),
+          ];
+
+    AlertPopupDialog.show(
+      context,
+      appState: appState,
+      alerts: alerts,
+      isPreview: existing.isEmpty,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final settings = appState.reminderSettings;
-    final reminders = appState.scheduledReminders;
+    final alerts = appState.allAlerts;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,7 +185,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Local alerts before events and payment due dates',
+                            'In-app pop-up alerts before events and payment due dates',
                             style: textTheme.bodySmall?.copyWith(
                               color: AppColors.textMuted,
                             ),
@@ -312,32 +334,13 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await appState.requestNotificationPermissions();
-                          if (!context.mounted) return;
-                          _showSnack(context, 'Notification permissions checked.');
-                        },
-                        icon: const Icon(Icons.verified_user_outlined, size: 18),
-                        label: const Text('Permissions'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          await appState.sendTestNotification();
-                          if (!context.mounted) return;
-                          _showSnack(context, 'Test notification triggered.');
-                        },
-                        icon: const Icon(Icons.notifications_none_rounded, size: 18),
-                        label: const Text('Test Alert'),
-                      ),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _previewPopupAlert(context),
+                    icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                    label: const Text('Preview Pop-Up Alert'),
+                  ),
                 ),
               ],
             ),
@@ -354,7 +357,7 @@ class SettingsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Scheduled Reminders',
+                      'Active Pop-Up Alerts',
                       style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.navy,
@@ -370,7 +373,7 @@ class SettingsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '${reminders.length}',
+                        '${alerts.length}',
                         style: textTheme.labelSmall?.copyWith(
                           color: AppColors.purple,
                           fontWeight: FontWeight.w700,
@@ -380,17 +383,17 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (reminders.isEmpty)
+                if (alerts.isEmpty)
                   Text(
-                    'No reminders scheduled yet. Reminders will be queued automatically when you add upcoming events or payment deadlines.',
+                    'No active pop-up alerts. Alerts appear automatically when events or payment deadlines fall within your advance window.',
                     style: textTheme.bodySmall?.copyWith(
                       color: AppColors.textMuted,
                       height: 1.5,
                     ),
                   )
                 else
-                  ...reminders.map(
-                    (r) => Padding(
+                  ...alerts.map(
+                    (a) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Container(
                         padding: const EdgeInsets.all(12),
@@ -403,17 +406,17 @@ class SettingsScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: r.type == ReminderType.event
+                                color: a.type == AlertType.event
                                     ? AppColors.purpleSoft
                                     : AppColors.pinkSoft,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
-                                r.type == ReminderType.event
+                                a.type == AlertType.event
                                     ? Icons.celebration_rounded
                                     : Icons.payments_rounded,
                                 size: 18,
-                                color: r.type == ReminderType.event
+                                color: a.type == AlertType.event
                                     ? AppColors.purple
                                     : AppColors.pink,
                               ),
@@ -424,14 +427,14 @@ class SettingsScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    r.title,
+                                    a.title,
                                     style: textTheme.bodyMedium?.copyWith(
                                       color: AppColors.navy,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
-                                    _formatDateTime(r.scheduledAt),
+                                    '${a.message} (${_formatDate(a.targetDate)})',
                                     style: textTheme.bodySmall?.copyWith(
                                       color: AppColors.textMuted,
                                     ),

@@ -26,7 +26,7 @@ Built with Material Design 3, **Plus Jakarta Sans** typography, and a clean ligh
 - **Booking Management:** Rounded-card booking form with validated Flutter date pickers for event dates and payment deadlines, searchable booking list, and detailed booking view with edit and delete actions.
 - **Payment Tracking & Status:** Payment history, recording additional payments, automatic balance calculation, and semantic status badges (**Paid**, **Partially Paid**, **Unpaid**, **Overdue**).
 - **Monthly Calendar:** Visual monthly calendar with event and payment deadline markers and selected-date booking list.
-- **Local Notifications:** Configurable event and payment reminders with advance days, notification time picker, permission check, and test alert.
+- **In-App Pop-Up Alerts:** Pop-up alert notifications for upcoming events, payment deadlines, and overdue balances with configurable advance days, notification time, one-tap preview, and dismissal.
 - **Backup & CSV Export:** Export bookings and payments as JSON, restore backups with confirmation, and export/share booking records as CSV.
 
 ---

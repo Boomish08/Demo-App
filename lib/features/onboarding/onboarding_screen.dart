@@ -94,7 +94,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              padding: const EdgeInsets.fromLTRB(20, 24, 12, 8),
               child: Row(
                 children: [
                   const NotifyloopLogo(size: 36, showShadow: false),

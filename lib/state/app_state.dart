@@ -34,8 +34,14 @@ class AppState extends ChangeNotifier {
   List<Booking> get bookings => List.unmodifiable(_bookings);
   int get totalBookingsCount => _bookings.length;
 
-  List<ScheduledReminder> get scheduledReminders =>
-      reminderService.buildRemindersForBookings(_bookings, _reminderSettings);
+  List<AppAlert> get activeAlerts =>
+      reminderService.buildAlertsForBookings(_bookings, _reminderSettings);
+
+  List<AppAlert> get allAlerts => reminderService.buildAlertsForBookings(
+        _bookings,
+        _reminderSettings,
+        includeDismissed: true,
+      );
 
   int get upcomingEventsCount {
     final now = DateTime.now();
@@ -72,7 +78,6 @@ class AppState extends ChangeNotifier {
   Future<void> addBooking(Booking booking) async {
     _bookings.insert(0, booking);
     await storage.saveBookings(_bookings);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
   }
 
@@ -88,14 +93,12 @@ class AppState extends ChangeNotifier {
     if (index == -1) return;
     _bookings[index] = updated;
     await storage.saveBookings(_bookings);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
   }
 
   Future<void> deleteBooking(String id) async {
     _bookings.removeWhere((b) => b.id == id);
     await storage.saveBookings(_bookings);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
   }
 
@@ -138,28 +141,23 @@ class AppState extends ChangeNotifier {
       advancePaid: updatedTotalPaid,
     );
     await storage.saveBookings(_bookings);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
   }
 
   Future<void> updateReminderSettings(ReminderSettings updated) async {
     _reminderSettings = updated;
     await storage.saveReminderSettings(updated);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
   }
 
-  Future<void> requestNotificationPermissions() async {
-    await reminderService.requestPermissions();
-  }
-
-  Future<void> syncRemindersNow() async {
-    await reminderService.syncReminders(_bookings, _reminderSettings);
+  void dismissAlert(String alertId) {
+    reminderService.dismissAlert(alertId);
     notifyListeners();
   }
 
-  Future<void> sendTestNotification() async {
-    await reminderService.sendTestNotification();
+  void dismissAllAlerts(List<AppAlert> alerts) {
+    reminderService.dismissAll(alerts);
+    notifyListeners();
   }
 
   /// Exports all bookings and reminder settings as a formatted JSON backup.
@@ -210,7 +208,6 @@ class AppState extends ChangeNotifier {
 
     await storage.saveBookings(_bookings);
     await storage.saveReminderSettings(_reminderSettings);
-    await reminderService.syncReminders(_bookings, _reminderSettings);
     notifyListeners();
     return _bookings.length;
   }

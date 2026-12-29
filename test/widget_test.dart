@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:notifyloop/core/theme/app_theme.dart';
+import 'package:notifyloop/core/widgets/alert_popup_dialog.dart';
 import 'package:notifyloop/core/widgets/floating_bottom_nav_bar.dart';
 import 'package:notifyloop/core/widgets/notifyloop_logo.dart';
 import 'package:notifyloop/core/widgets/payment_status_badge.dart';
@@ -124,11 +125,25 @@ void main() {
     expect(find.text('Payment reminders'), findsOneWidget);
     expect(find.text('Advance days'), findsOneWidget);
     expect(find.text('9:00 AM'), findsOneWidget);
-    expect(find.text('Permissions'), findsOneWidget);
-    expect(find.text('Test Alert'), findsOneWidget);
+    expect(find.text('Permissions'), findsNothing);
+    expect(find.text('Preview Pop-Up Alert'), findsOneWidget);
+    expect(find.text('Active Pop-Up Alerts'), findsOneWidget);
     expect(find.text('Backup & Export'), findsOneWidget);
     expect(find.text('App Information'), findsOneWidget);
     expect(find.text('Notifyloop v1.0.0'), findsOneWidget);
+
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Preview Pop-Up Alert')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview Pop-Up Alert'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertPopupDialog), findsOneWidget);
+    expect(find.text('Alert Preview'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertPopupDialog), findsNothing);
 
     await tester.tap(find.text('3 days'));
     await tester.pumpAndSettle();
@@ -543,13 +558,13 @@ void main() {
     expect(appState.bookings.first.payments.length, 1);
   });
 
-  test('ReminderService builds event and payment reminders with advance days and time', () {
+  test('ReminderService builds in-app pop-up alerts within advance days and supports dismissal', () {
     final service = ReminderService();
-    final now = DateTime(2026, 12, 1, 8, 0);
+    final now = DateTime(2026, 12, 13, 8, 0);
     final booking = Booking(
       id: 'rem-1',
       clientName: 'Mia & Leo',
-      eventDate: DateTime(2026, 12, 20),
+      eventDate: DateTime(2026, 12, 16),
       category: EventCategory.wedding,
       totalPrice: 2500,
       advancePaid: 500,
@@ -565,26 +580,87 @@ void main() {
       notificationMinute: 30,
     );
 
-    final reminders = service.buildRemindersForBookings(
+    final alerts = service.buildAlertsForBookings(
       [booking],
       settings,
       now: now,
     );
 
-    expect(reminders.length, 2);
-    expect(reminders[0].type, ReminderType.payment);
-    expect(reminders[0].scheduledAt, DateTime(2026, 12, 12, 10, 30));
-    expect(reminders[1].type, ReminderType.event);
-    expect(reminders[1].scheduledAt, DateTime(2026, 12, 17, 10, 30));
+    expect(alerts.length, 2);
+    expect(alerts[0].type, AlertType.payment);
+    expect(alerts[0].message, contains('due in 2 days'));
+    expect(alerts[1].type, AlertType.event);
+    expect(alerts[1].message, contains('in 3 days'));
+
+    service.dismissAll(alerts);
+    expect(
+      service.buildAlertsForBookings([booking], settings, now: now),
+      isEmpty,
+    );
+    expect(
+      service.buildAlertsForBookings(
+        [booking],
+        settings,
+        now: now,
+        includeDismissed: true,
+      ).length,
+      2,
+    );
 
     final disabledSettings = settings.copyWith(
       eventRemindersEnabled: false,
       paymentRemindersEnabled: false,
     );
     expect(
-      service.buildRemindersForBookings([booking], disabledSettings, now: now),
+      service.buildAlertsForBookings(
+        [booking],
+        disabledSettings,
+        now: now,
+        includeDismissed: true,
+      ),
       isEmpty,
     );
+  });
+
+  testWidgets('HomeScreen pops up AlertPopupDialog when active alerts exist', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'onboarding_complete': true});
+    final storage = await AppStorage.init();
+    final appState = AppState(
+      storage: storage,
+      reminderService: ReminderService(),
+    );
+    final now = DateTime.now();
+    await appState.addBooking(
+      Booking(
+        id: 'pop-1',
+        clientName: 'Aria & Jude',
+        eventDate: now.add(const Duration(days: 1)),
+        category: EventCategory.wedding,
+        totalPrice: 2000,
+        advancePaid: 500,
+        paymentDueDate: now,
+        createdAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: HomeScreen(appState: appState),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertPopupDialog), findsOneWidget);
+    expect(find.text('Notifyloop Alerts'), findsOneWidget);
+    expect(find.text('Payment reminder: Aria & Jude'), findsOneWidget);
+
+    await tester.tap(find.text('Dismiss All'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertPopupDialog), findsNothing);
+    expect(appState.activeAlerts, isEmpty);
   });
 
   test('AppStorage starts empty and persists bookings, payments, and reminder settings across reloads', () async {
