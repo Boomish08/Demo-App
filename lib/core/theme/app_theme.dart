@@ -137,11 +137,14 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.purple,
           foregroundColor: AppColors.white,
+          elevation: 2,
+          shadowColor: AppColors.purple.withValues(alpha: 0.25),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: navyTextTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
@@ -151,11 +154,12 @@ class AppTheme {
           foregroundColor: AppColors.white,
           elevation: 2,
           shadowColor: AppColors.purple.withValues(alpha: 0.25),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: navyTextTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
@@ -163,12 +167,23 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.purple,
           side: const BorderSide(color: AppColors.purple, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: navyTextTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.navy,
+        contentTextStyle: navyTextTheme.bodyMedium?.copyWith(
+          color: AppColors.white,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -176,6 +191,10 @@ class AppTheme {
         fillColor: AppColors.white,
         hintStyle: navyTextTheme.bodyMedium?.copyWith(
           color: AppColors.textMuted,
+        ),
+        errorStyle: navyTextTheme.bodySmall?.copyWith(
+          color: const Color(0xFFDC2626),
+          fontWeight: FontWeight.w500,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -188,6 +207,14 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.purple, width: 1.6),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.6),
         ),
       ),
     );

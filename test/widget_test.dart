@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,8 @@ import 'package:notifyloop/core/widgets/payment_status_badge.dart';
 import 'package:notifyloop/data/local/app_storage.dart';
 import 'package:notifyloop/data/models/booking.dart';
 import 'package:notifyloop/data/models/event_category.dart';
+import 'package:notifyloop/data/models/payment_entry.dart';
+import 'package:notifyloop/data/models/reminder_settings.dart';
 import 'package:notifyloop/features/bookings/booking_details_screen.dart';
 import 'package:notifyloop/features/bookings/booking_form_screen.dart';
 import 'package:notifyloop/features/bookings/bookings_screen.dart';
@@ -19,6 +23,7 @@ import 'package:notifyloop/features/home/widgets/category_chips_section.dart';
 import 'package:notifyloop/features/home/widgets/dashboard_hero.dart';
 import 'package:notifyloop/features/home/widgets/dashboard_sections.dart';
 import 'package:notifyloop/features/onboarding/onboarding_screen.dart';
+import 'package:notifyloop/features/settings/settings_screen.dart';
 import 'package:notifyloop/features/splash/splash_screen.dart';
 import 'package:notifyloop/main.dart';
 import 'package:notifyloop/services/reminder_service.dart';
@@ -36,7 +41,7 @@ void main() {
     final storage = await AppStorage.init();
     final appState = AppState(
       storage: storage,
-      reminderService: const ReminderService(),
+      reminderService: ReminderService(),
     );
 
     await tester.pumpWidget(NotifyloopApp(appState: appState));
@@ -113,7 +118,21 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Preferences'), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Notifications & Reminders'), findsOneWidget);
+    expect(find.text('Event reminders'), findsOneWidget);
+    expect(find.text('Payment reminders'), findsOneWidget);
+    expect(find.text('Advance days'), findsOneWidget);
+    expect(find.text('9:00 AM'), findsOneWidget);
+    expect(find.text('Permissions'), findsOneWidget);
+    expect(find.text('Test Alert'), findsOneWidget);
+    expect(find.text('Backup & Export'), findsOneWidget);
+    expect(find.text('App Information'), findsOneWidget);
+    expect(find.text('Notifyloop v1.0.0'), findsOneWidget);
+
+    await tester.tap(find.text('3 days'));
+    await tester.pumpAndSettle();
+    expect(appState.reminderSettings.advanceDays, 3);
   });
 
   testWidgets('BookingFormScreen validates and saves a new booking', (
@@ -123,7 +142,7 @@ void main() {
     final storage = await AppStorage.init();
     final appState = AppState(
       storage: storage,
-      reminderService: const ReminderService(),
+      reminderService: ReminderService(),
     );
 
     await tester.pumpWidget(
@@ -314,7 +333,7 @@ void main() {
     final storage = await AppStorage.init();
     final appState = AppState(
       storage: storage,
-      reminderService: const ReminderService(),
+      reminderService: ReminderService(),
     );
 
     await tester.pumpWidget(
@@ -339,7 +358,7 @@ void main() {
     final storage = await AppStorage.init();
     final appState = AppState(
       storage: storage,
-      reminderService: const ReminderService(),
+      reminderService: ReminderService(),
     );
 
     await tester.pumpWidget(NotifyloopApp(appState: appState));
@@ -356,7 +375,7 @@ void main() {
     final storage = await AppStorage.init();
     final appState = AppState(
       storage: storage,
-      reminderService: const ReminderService(),
+      reminderService: ReminderService(),
     );
 
     final now = DateTime.now();
@@ -395,6 +414,222 @@ void main() {
     await tester.tap(find.text('$otherDay'));
     await tester.pumpAndSettle();
     expect(find.text('Clear schedule'), findsOneWidget);
+  });
+
+  test('AppState exports and restores JSON backup and exports CSV', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await AppStorage.init();
+    final appState = AppState(
+      storage: storage,
+      reminderService: ReminderService(),
+    );
+
+    final booking = Booking(
+      id: 'bak-1',
+      clientName: 'Clara & Sam',
+      eventDate: DateTime(2027, 2, 14),
+      category: EventCategory.wedding,
+      totalPrice: 4000,
+      advancePaid: 1500,
+      paymentDueDate: DateTime(2027, 2, 1),
+      notes: 'Outdoor garden',
+      createdAt: DateTime(2026, 12, 29),
+    );
+    await appState.addBooking(booking);
+
+    final jsonBackup = appState.exportBackupJson();
+    final csvExport = appState.exportBookingsCsv();
+    expect(csvExport, contains('Client Name,Event Date,Category'));
+    expect(csvExport, contains('Clara & Sam'));
+
+    final tempDir = await Directory.systemTemp.createTemp('notifyloop_csv_');
+    try {
+      final csvPath = await appState.exportAndShareBookingsCsv(
+        directory: tempDir,
+      );
+      final csvFile = File(csvPath);
+      expect(await csvFile.exists(), isTrue);
+      expect(csvPath, endsWith('.csv'));
+      final fileContent = await csvFile.readAsString();
+      expect(fileContent, contains('Clara & Sam'));
+      expect(fileContent, contains('Outdoor garden'));
+    } finally {
+      await tempDir.delete(recursive: true);
+    }
+
+    await appState.deleteBooking('bak-1');
+    expect(appState.totalBookingsCount, 0);
+
+    final restoredCount = await appState.restoreBackupJson(jsonBackup);
+    expect(restoredCount, 1);
+    expect(appState.totalBookingsCount, 1);
+    expect(appState.bookings.first.clientName, 'Clara & Sam');
+  });
+
+  testWidgets('SettingsScreen Restore Backup requires confirmation before restoring', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await AppStorage.init();
+    final appState = AppState(
+      storage: storage,
+      reminderService: ReminderService(),
+    );
+
+    final backupState = AppState(
+      storage: storage,
+      reminderService: ReminderService(),
+    );
+    await backupState.addBooking(
+      Booking(
+        id: 'rest-1',
+        clientName: 'Liam & Olivia',
+        eventDate: DateTime(2027, 4, 10),
+        category: EventCategory.wedding,
+        totalPrice: 3000,
+        advancePaid: 1000,
+        payments: [
+          PaymentEntry(
+            id: 'pay-1',
+            amount: 1000,
+            paidAt: DateTime(2026, 12, 29),
+            note: 'Initial advance',
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 29),
+      ),
+    );
+    final jsonBackup = backupState.exportBackupJson();
+    await appState.deleteBooking('rest-1');
+    expect(appState.totalBookingsCount, 0);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SettingsScreen(appState: appState),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Restore Backup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore Backup'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, '{"bookings": [...]}'),
+      jsonBackup,
+    );
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm Restore?'), findsOneWidget);
+    expect(
+      find.text(
+        'This backup contains 1 booking and 1 payment. Restoring will replace your current data.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Confirm Restore'));
+    await tester.pumpAndSettle();
+
+    expect(appState.totalBookingsCount, 1);
+    expect(appState.bookings.first.clientName, 'Liam & Olivia');
+    expect(appState.bookings.first.payments.length, 1);
+  });
+
+  test('ReminderService builds event and payment reminders with advance days and time', () {
+    final service = ReminderService();
+    final now = DateTime(2026, 12, 1, 8, 0);
+    final booking = Booking(
+      id: 'rem-1',
+      clientName: 'Mia & Leo',
+      eventDate: DateTime(2026, 12, 20),
+      category: EventCategory.wedding,
+      totalPrice: 2500,
+      advancePaid: 500,
+      paymentDueDate: DateTime(2026, 12, 15),
+      createdAt: now,
+    );
+
+    const settings = ReminderSettings(
+      eventRemindersEnabled: true,
+      paymentRemindersEnabled: true,
+      advanceDays: 3,
+      notificationHour: 10,
+      notificationMinute: 30,
+    );
+
+    final reminders = service.buildRemindersForBookings(
+      [booking],
+      settings,
+      now: now,
+    );
+
+    expect(reminders.length, 2);
+    expect(reminders[0].type, ReminderType.payment);
+    expect(reminders[0].scheduledAt, DateTime(2026, 12, 12, 10, 30));
+    expect(reminders[1].type, ReminderType.event);
+    expect(reminders[1].scheduledAt, DateTime(2026, 12, 17, 10, 30));
+
+    final disabledSettings = settings.copyWith(
+      eventRemindersEnabled: false,
+      paymentRemindersEnabled: false,
+    );
+    expect(
+      service.buildRemindersForBookings([booking], disabledSettings, now: now),
+      isEmpty,
+    );
+  });
+
+  test('AppStorage starts empty and persists bookings, payments, and reminder settings across reloads', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage1 = await AppStorage.init();
+    expect(storage1.loadBookings(), isEmpty);
+
+    final state1 = AppState(
+      storage: storage1,
+      reminderService: ReminderService(),
+    );
+    expect(state1.totalBookingsCount, 0);
+
+    await state1.addBooking(
+      Booking(
+        id: 'persist-1',
+        clientName: 'Noah & Emma',
+        eventDate: DateTime(2027, 5, 20),
+        category: EventCategory.party,
+        totalPrice: 1200,
+        advancePaid: 300,
+        paymentDueDate: DateTime(2027, 5, 10),
+        createdAt: DateTime(2026, 12, 29),
+      ),
+    );
+    await state1.recordPayment(
+      bookingId: 'persist-1',
+      amount: 200,
+      note: 'Second installment',
+    );
+    await state1.updateReminderSettings(
+      const ReminderSettings(advanceDays: 5, notificationHour: 14, notificationMinute: 15),
+    );
+
+    final storage2 = await AppStorage.init();
+    final state2 = AppState(
+      storage: storage2,
+      reminderService: ReminderService(),
+    );
+    expect(state2.totalBookingsCount, 1);
+    expect(state2.bookings.first.clientName, 'Noah & Emma');
+    expect(state2.bookings.first.totalPaid, 500);
+    expect(state2.bookings.first.balanceDue, 700);
+    expect(state2.reminderSettings.advanceDays, 5);
+    expect(state2.reminderSettings.formattedTime, '2:15 PM');
   });
 
   test(

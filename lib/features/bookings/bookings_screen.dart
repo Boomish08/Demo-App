@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_page_route.dart';
 import '../../core/widgets/payment_status_badge.dart';
 import '../../data/models/booking.dart';
 import '../../state/app_state.dart';
@@ -70,7 +71,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   void _openNewBooking() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => BookingFormScreen(appState: widget.appState),
       ),
     );
@@ -225,7 +226,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                     : null,
                 formatCurrency: _formatCurrency,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  AppPageRoute<void>(
                     builder: (_) => BookingDetailsScreen(
                       appState: widget.appState,
                       bookingId: booking.id,

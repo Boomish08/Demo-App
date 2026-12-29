@@ -1,17 +1,52 @@
-# notifyloop
+# Notifyloop
 
-A new Flutter project.
+**Notifyloop** is a Flutter Android booking, payment, and reminder management app designed for event professionals.
 
-## Getting Started
+Built with Material Design 3, **Plus Jakarta Sans** typography, and a clean light palette featuring Navy (`#0B1B3F`), Purple (`#6247F5`), Pink (`#F472B6`), White (`#FFFFFF`), and soft background (`#F5F6FB`).
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## APK Download & Installation
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- **Direct APK Download (v1.0.0):** [notifyloop-1.0.0.apk](https://github.com/Boomish08/Demo-App/raw/master/releases/notifyloop-1.0.0.apk)
+- **Repository File:** [`releases/notifyloop-1.0.0.apk`](releases/notifyloop-1.0.0.apk)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### How to Install on Android
+1. Download [`notifyloop-1.0.0.apk`](https://github.com/Boomish08/Demo-App/raw/master/releases/notifyloop-1.0.0.apk) on your Android device.
+2. Open the downloaded `.apk` file from your browser or file manager.
+3. If prompted, allow **Install unknown apps** for your browser/file manager.
+4. Tap **Install** and launch **Notifyloop**.
+
+---
+
+## Features
+
+- **Animated Splash & Onboarding:** Smooth navy-to-purple gradient splash screen and 3-step onboarding with **Skip** and **Get Started**.
+- **Dashboard & Categories:** Navy-to-purple hero metrics (**Total bookings**, **Upcoming events**, **Outstanding**, **Collected**), quick shortcuts, empty-state guidance, and pastel category filters (**Wedding**, **Birthday**, **Corporate**, **Party**, **Other Services**).
+- **Booking Management:** Rounded-card booking form with validated Flutter date pickers for event dates and payment deadlines, searchable booking list, and detailed booking view with edit and delete actions.
+- **Payment Tracking & Status:** Payment history, recording additional payments, automatic balance calculation, and semantic status badges (**Paid**, **Partially Paid**, **Unpaid**, **Overdue**).
+- **Monthly Calendar:** Visual monthly calendar with event and payment deadline markers and selected-date booking list.
+- **Local Notifications:** Configurable event and payment reminders with advance days, notification time picker, permission check, and test alert.
+- **Backup & CSV Export:** Export bookings and payments as JSON, restore backups with confirmation, and export/share booking records as CSV.
+
+---
+
+## Project Structure
+
+```text
+lib/
+├── core/        # Constants, Material 3 theme, reusable UI widgets & transitions
+├── data/        # Local SharedPreferences storage & data models
+├── features/    # Splash, Onboarding, Home, Bookings, Calendar, Settings
+├── services/    # Local notification & CSV export services
+└── state/       # AppState ChangeNotifier
+```
+
+## Development & Verification
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```

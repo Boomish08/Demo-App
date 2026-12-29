@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_page_route.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/event_category.dart';
 import '../../data/models/payment_entry.dart';
@@ -235,10 +236,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         title: Text(_isEditing ? 'Edit Booking' : 'New Booking'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Form(
-            key: _formKey,
+        child: ResponsiveContent(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -453,6 +456,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

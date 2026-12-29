@@ -9,10 +9,16 @@ import 'state/app_state.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await AppStorage.init();
-  const reminderService = ReminderService();
+  final reminderService = ReminderService();
+  await reminderService.init();
+  await reminderService.requestPermissions();
   final appState = AppState(
     storage: storage,
     reminderService: reminderService,
+  );
+  await reminderService.syncReminders(
+    appState.bookings,
+    appState.reminderSettings,
   );
   runApp(NotifyloopApp(appState: appState));
 }

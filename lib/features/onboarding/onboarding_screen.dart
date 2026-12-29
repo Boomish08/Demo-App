@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_page_route.dart';
 import '../../core/widgets/notifyloop_logo.dart';
 import '../../state/app_state.dart';
 import '../home/home_screen.dart';
@@ -64,19 +65,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await widget.appState.completeOnboarding();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            HomeScreen(appState: widget.appState),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOut,
-            ),
-            child: child,
-          );
-        },
+      AppPageRoute<void>(
+        duration: const Duration(milliseconds: 420),
+        builder: (_) => HomeScreen(appState: widget.appState),
       ),
     );
   }
@@ -99,7 +90,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
+        child: ResponsiveContent(
+          child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
@@ -185,6 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

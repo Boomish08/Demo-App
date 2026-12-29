@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_page_route.dart';
 import '../../core/widgets/payment_status_badge.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/payment_entry.dart';
@@ -46,7 +47,7 @@ class BookingDetailsScreen extends StatelessWidget {
 
   Future<void> _openEdit(BuildContext context, Booking booking) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => BookingFormScreen(
           appState: appState,
           existingBooking: booking,
@@ -166,8 +167,9 @@ class BookingDetailsScreen extends StatelessWidget {
             ],
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: ResponsiveContent(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -454,6 +456,7 @@ class BookingDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
+        ),
         );
       },
     );
