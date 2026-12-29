@@ -1,8 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/floating_bottom_nav_bar.dart';
 import '../../core/widgets/notifyloop_logo.dart';
 import '../../state/app_state.dart';
+import '../bookings/booking_form_screen.dart';
+import '../bookings/bookings_screen.dart';
+import '../calendar/calendar_screen.dart';
+import '../onboarding/onboarding_screen.dart';
+import 'widgets/category_chips_section.dart';
+import 'widgets/dashboard_hero.dart';
+import 'widgets/dashboard_sections.dart';
 
 /// Primary shell for Notifyloop, a booking, payment, and reminder manager
 /// for event professionals.
@@ -11,42 +19,57 @@ class HomeScreen extends StatelessWidget {
 
   final AppState appState;
 
+  static const List<FloatingNavItem> _navItems = [
+    FloatingNavItem(
+      label: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    FloatingNavItem(
+      label: 'Bookings',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+    ),
+    FloatingNavItem(
+      label: 'Calendar',
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month_rounded,
+    ),
+    FloatingNavItem(
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
+    ),
+  ];
+
   static const List<_TabConfig> _tabs = [
     _TabConfig(
-      label: 'Overview',
-      icon: Icons.grid_view_rounded,
-      title: 'Overview',
+      title: 'Home',
       emptyTitle: 'Ready for your first event',
       emptySubtitle:
           'Your booking, payment, and reminder summaries will appear here once you add your first booking.',
       emptyIcon: Icons.event_available_rounded,
     ),
     _TabConfig(
-      label: 'Bookings',
-      icon: Icons.calendar_month_rounded,
       title: 'Bookings',
       emptyTitle: 'No bookings yet',
       emptySubtitle:
-          'Your client event bookings and schedules are empty. Start fresh with your real events.',
+          'Your client event bookings and payment schedules are empty. Start fresh with your real events.',
       emptyIcon: Icons.event_note_rounded,
     ),
     _TabConfig(
-      label: 'Payments',
-      icon: Icons.account_balance_wallet_rounded,
-      title: 'Payments',
-      emptyTitle: 'No payments recorded',
+      title: 'Calendar',
+      emptyTitle: 'Your calendar is clear',
       emptySubtitle:
-          'Track deposits, milestone installments, and final balances here as bookings are added.',
-      emptyIcon: Icons.payments_rounded,
+          'Scheduled event dates and payment due dates will appear here once you add bookings.',
+      emptyIcon: Icons.calendar_today_rounded,
     ),
     _TabConfig(
-      label: 'Reminders',
-      icon: Icons.notifications_active_rounded,
-      title: 'Reminders',
-      emptyTitle: 'No reminders scheduled',
+      title: 'Settings',
+      emptyTitle: 'Workspace Settings',
       emptySubtitle:
-          'Upcoming payment follow-ups and event prep reminders will show up here.',
-      emptyIcon: Icons.notifications_none_rounded,
+          'Manage your Notifyloop preferences and review app details.',
+      emptyIcon: Icons.settings_rounded,
     ),
   ];
 
@@ -55,12 +78,17 @@ class HomeScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final selectedIndex = appState.selectedTabIndex;
+        final selectedIndex = appState.selectedTabIndex.clamp(
+          0,
+          _tabs.length - 1,
+        );
         final currentTab = _tabs[selectedIndex];
 
         return Scaffold(
           backgroundColor: AppColors.background,
+          extendBody: true,
           body: SafeArea(
+            bottom: false,
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
@@ -72,39 +100,89 @@ class HomeScreen extends StatelessWidget {
                 if (selectedIndex == 0)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                      child: _EmptyMetricsRow(
-                        activeBookingsCount: appState.activeBookingsCount,
-                        pendingDuesCount: appState.pendingDuesCount,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DashboardHeroSection(
+                            totalBookings: appState.totalBookingsCount,
+                            upcomingEvents: appState.upcomingEventsCount,
+                            outstandingAmount: appState.outstandingAmount,
+                            collectedAmount: appState.collectedAmount,
+                          ),
+                          const SizedBox(height: 16),
+                          DashboardShortcutsRow(
+                            onAddBookingTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    BookingFormScreen(appState: appState),
+                              ),
+                            ),
+                            onCalendarTap: () =>
+                                appState.setSelectedTabIndex(2),
+                          ),
+                          const SizedBox(height: 22),
+                          CategoryChipsSection(
+                            selectedCategory: appState.selectedCategory,
+                            onCategoryTap: appState.toggleCategory,
+                          ),
+                          const SizedBox(height: 22),
+                          DashboardEmptySection(
+                            title: 'Upcoming events',
+                            count: appState.upcomingEventsCount,
+                            emptyTitle: 'No upcoming events yet',
+                            emptySubtitle:
+                                'When you add a booking, your upcoming event dates will appear right here.',
+                            icon: Icons.celebration_rounded,
+                            accentColor: AppColors.purple,
+                            softColor: AppColors.purpleSoft,
+                          ),
+                          const SizedBox(height: 20),
+                          const DashboardEmptySection(
+                            title: 'Payment deadlines',
+                            count: 0,
+                            emptyTitle: 'No payment deadlines',
+                            emptySubtitle:
+                                'Deposit and balance due dates will show up here so nothing slips through.',
+                            icon: Icons.payments_rounded,
+                            accentColor: AppColors.pink,
+                            softColor: AppColors.pinkSoft,
+                          ),
+                        ],
                       ),
                     ),
+                  )
+                else if (selectedIndex == 1)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      child: BookingsScreen(appState: appState),
+                    ),
+                  )
+                else if (selectedIndex == 2)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      child: CalendarScreen(appState: appState),
+                    ),
+                  )
+                else
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      child: selectedIndex == 3
+                          ? _SettingsView(appState: appState)
+                          : _EmptyStateCard(tab: currentTab),
+                    ),
                   ),
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                    child: _EmptyStateCard(tab: currentTab),
-                  ),
-                ),
               ],
             ),
           ),
-          bottomNavigationBar: Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.border, width: 1)),
-            ),
-            child: NavigationBar(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: appState.setSelectedTabIndex,
-              destinations: _tabs
-                  .map(
-                    (tab) => NavigationDestination(
-                      icon: Icon(tab.icon),
-                      label: tab.label,
-                    ),
-                  )
-                  .toList(),
-            ),
+          bottomNavigationBar: FloatingBottomNavBar(
+            items: _navItems,
+            selectedIndex: selectedIndex,
+            onItemSelected: appState.setSelectedTabIndex,
           ),
         );
       },
@@ -165,99 +243,6 @@ class _BrandHeader extends StatelessWidget {
   }
 }
 
-class _EmptyMetricsRow extends StatelessWidget {
-  const _EmptyMetricsRow({
-    required this.activeBookingsCount,
-    required this.pendingDuesCount,
-  });
-
-  final int activeBookingsCount;
-  final int pendingDuesCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _MetricTile(
-            label: 'Active Bookings',
-            value: '$activeBookingsCount',
-            accentColor: AppColors.purple,
-            softColor: AppColors.purpleSoft,
-            icon: Icons.event_rounded,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _MetricTile(
-            label: 'Pending Dues',
-            value: '$pendingDuesCount',
-            accentColor: AppColors.pink,
-            softColor: AppColors.pinkSoft,
-            icon: Icons.schedule_rounded,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.accentColor,
-    required this.softColor,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final Color accentColor;
-  final Color softColor;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: softColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: accentColor),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.navy,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: textTheme.bodySmall?.copyWith(
-                color: AppColors.textMuted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _EmptyStateCard extends StatelessWidget {
   const _EmptyStateCard({required this.tab});
 
@@ -311,18 +296,95 @@ class _EmptyStateCard extends StatelessWidget {
   }
 }
 
+class _SettingsView extends StatelessWidget {
+  const _SettingsView({required this.appState});
+
+  final AppState appState;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Preferences',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Configure your Notifyloop workspace.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.purpleSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: AppColors.purple,
+                      size: 20,
+                    ),
+                  ),
+                  title: Text(
+                    'View Onboarding',
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Revisit the 3-step introduction',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OnboardingScreen(appState: appState),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _TabConfig {
   const _TabConfig({
-    required this.label,
-    required this.icon,
     required this.title,
     required this.emptyTitle,
     required this.emptySubtitle,
     required this.emptyIcon,
   });
 
-  final String label;
-  final IconData icon;
   final String title;
   final String emptyTitle;
   final String emptySubtitle;

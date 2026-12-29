@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'data/local/app_storage.dart';
-import 'features/home/home_screen.dart';
+import 'features/splash/splash_screen.dart';
 import 'services/reminder_service.dart';
 import 'state/app_state.dart';
 
@@ -29,7 +29,7 @@ class NotifyloopApp extends StatelessWidget {
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: HomeScreen(appState: appState),
+      home: SplashScreen(appState: appState),
     );
   }
 }
